@@ -1,0 +1,22 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cookies } from "next/headers";
+
+export async function createServerSupabase() {
+  const cookieStore = await cookies();
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: (list: { name: string; value: string; options?: CookieOptions }[]) => {
+          try {
+            list.forEach((c) => cookieStore.set(c.name, c.value, c.options));
+          } catch {
+            // called from a Server Component; safe to ignore when middleware refreshes
+          }
+        },
+      },
+    },
+  );
+}
